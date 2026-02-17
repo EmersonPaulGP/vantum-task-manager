@@ -16,26 +16,32 @@ class UserResponse(BaseModel):
 
 # --- Esquemas de Tareas ---
 class TaskBase(BaseModel):
-    title: str = Field(..., min_length=3, max_length=100, description="El título es obligatorio")
+    title: str
     description: Optional[str] = None
-    status: Optional[str] = Field("To Do", pattern="^(To Do|In Progress|Done)$")
-    deadline: Optional[datetime] = None
-    assignee_id: Optional[int] = None
+    status: str = "To Do"
+    assignee: Optional[str] = None
+    due_date: Optional[str] = None
 
 class TaskCreate(TaskBase):
     pass
+
+class Task(TaskBase):
+    id: int
+    class Config:
+        from_attributes = True
+        orm_mode = True
 
 class TaskUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=3, max_length=100)
     description: Optional[str] = None
     status: Optional[str] = Field(None, pattern="^(To Do|In Progress|Done)$")
-    deadline: Optional[datetime] = None
-    assignee_id: Optional[int] = None
+    assignee: Optional[str] = None
+    due_date: Optional[str] = None
 
 class TaskResponse(TaskBase):
     id: int
     created_at: datetime
-    assignee: Optional[UserResponse] = None
 
     class Config:
         from_attributes = True
+        orm_mode = True

@@ -2,6 +2,9 @@ from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List
+import io
+import csv
+from fastapi.responses import StreamingResponse
 
 # Importaciones locales
 import models, schemas, auth
@@ -15,7 +18,7 @@ app = FastAPI(title="Vantum Task Manager API")
 # 2. Configuración CORS (Permite al Frontend en Vite hacer peticiones al Backend)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # En producción sería ["http://localhost:5173"]
+    allow_origins=["*"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -41,11 +44,9 @@ def login(user_data: schemas.UserLogin):
     }
 
 # --- RUTAS PROTEGIDAS (CRUD TAREAS) ---
-# Usamos Depends(auth.get_current_user) para protegerlas
 
-@app.get("/api/tasks", response_model=List[schemas.TaskResponse])
-def get_tasks(skip: int = 0, limit: int = 10, db: Session = Depends(get_db), current_user: str = Depends(auth.get_current_user)):
-    # Paginación nativa usando SQLAlchemy
+@app.get("/api/tasks", response_model=list[schemas.Task])
+def get_tasks(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: str = Depends(auth.get_current_user)):
     tasks = db.query(models.Task).offset(skip).limit(limit).all()
     return tasks
 
@@ -80,3 +81,27 @@ def delete_task(task_id: int, db: Session = Depends(get_db), current_user: str =
     db.delete(db_task)
     db.commit()
     return {"message": "Tarea eliminada exitosamente"}
+
+@app.get("/api/tasks/export")
+def export_tasks_csv(db: Session = Depends(get_db), current_user: str = Depends(auth.get_current_user)):
+    tasks = db.query(models.Task).all()
+    
+    # Usamos un buffer de memoria para escribir el CSV sin crear archivos físicos
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Escribimos las cabeceras del CSV
+    writer.writerow(["ID", "Titulo", "Descripcion", "Estado"])
+    
+    # Escribimos los datos de las tareas
+    for task in tasks:
+        writer.writerow([task.id, task.title, task.description, task.status])
+    
+    output.seek(0)
+    
+    # Devolvemos el archivo como un Stream para que el navegador inicie la descarga
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=tareas_looker_studio.csv"}
+    )

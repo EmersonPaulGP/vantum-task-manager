@@ -6,7 +6,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 # En un entorno real, esto va en un archivo .env, pero para la prueba lo dejamos hardcodeado
 SECRET_KEY = "vantum_secret_key_super_safe_123" 
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 120 # Puntos extra: JWT con expiración
+ACCESS_TOKEN_EXPIRE_MINUTES = 120 # JWT con expiración
 
 # Instanciamos el esquema de seguridad Bearer (lee el header "Authorization: Bearer <token>")
 security = HTTPBearer()
