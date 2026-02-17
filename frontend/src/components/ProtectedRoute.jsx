@@ -10,7 +10,7 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // Si hay token, renderizamos el componente hijo (en nuestro caso, el Dashboard)
+  // Si hay token, renderizamos el componente hijo (el Dashboard)
   return children;
 };
 
